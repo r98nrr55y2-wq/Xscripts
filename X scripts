@@ -1,0 +1,61 @@
+
+-- Custom Shift Lock (LocalScript)
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local shiftLocked = false
+local connection
+
+local function enableShiftLock(character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.AutoRotate = false
+
+	connection = RunService.RenderStepped:Connect(function()
+		local root = character:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.CFrame = CFrame.new(
+				root.Position,
+				Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z) + root.Position
+			)
+		end
+	end)
+
+	camera.CameraType = Enum.CameraType.Scriptable
+end
+
+local function disableShiftLock(character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.AutoRotate = true
+
+	if connection then
+		connection:Disconnect()
+		connection = nil
+	end
+
+	camera.CameraType = Enum.CameraType.Custom
+end
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.LeftShift then
+		shiftLocked = not shiftLocked
+		local character = player.Character
+		if not character then return end
+
+		if shiftLocked then
+			enableShiftLock(character)
+		else
+			disableShiftLock(character)
+		end
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	shiftLocked = false
+	camera.CameraType = Enum.CameraType.Custom
+end)
